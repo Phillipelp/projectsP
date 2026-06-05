@@ -237,6 +237,14 @@
     documentHandlers: [],
     performanceObserver: null,
     adSkipTimer: null,
+    adBlockedThisSession: false,
+    blockedCount: {
+      total: 0,
+      ads: 0,
+      tracking: 0,
+      stream: 0,
+      metadata: 0,
+    },
   };
 
   function pruneDedupCache(now = Date.now()) {
@@ -259,6 +267,25 @@
     return true;
   }
 
+  function recordBlocked(entry) {
+    state.blockedCount.total += 1;
+
+    if (entry.type === "tracking") {
+      state.blockedCount.tracking += 1;
+    } else if (entry.type === "stream") {
+      state.blockedCount.stream += 1;
+      if (entry.source === "dom" && !state.adBlockedThisSession) {
+        state.blockedCount.ads += 1;
+        state.adBlockedThisSession = true;
+        console.log(
+          `${LOG_PREFIX} anúncio bloqueado (#${state.blockedCount.ads}) — total: ${state.blockedCount.total}`
+        );
+      }
+    } else if (entry.type === "metadata") {
+      state.blockedCount.metadata += 1;
+    }
+  }
+
   function logDetection(type, url, source, extra = {}) {
     if (!url || !shouldLog(url)) {
       return;
@@ -273,6 +300,11 @@
     };
 
     state.logs.push(entry);
+
+    if (entry.blocked) {
+      recordBlocked(entry);
+    }
+
     console.log(LOG_PREFIX, entry);
   }
 
@@ -545,6 +577,7 @@
   function updateAdPlayingState(playerEl) {
     if (!playerEl) {
       state.isAdPlaying = false;
+      state.adBlockedThisSession = false;
       return;
     }
 
@@ -552,6 +585,12 @@
       playerEl.classList.contains("ad-showing") || playerEl.classList.contains("ad-interrupting");
     const wasAdPlaying = state.isAdPlaying;
     state.isAdPlaying = nextState;
+
+    if (!nextState) {
+      state.adBlockedThisSession = false;
+    } else if (!wasAdPlaying) {
+      state.adBlockedThisSession = false;
+    }
 
     if (state.blockingEnabled && nextState && !wasAdPlaying) {
       trySkipAd();
@@ -708,8 +747,20 @@
   function clearLogs() {
     state.logs = [];
     state.recentUrls.clear();
-    console.log(`${LOG_PREFIX} logs limpos`);
+    state.adBlockedThisSession = false;
+    state.blockedCount = {
+      total: 0,
+      ads: 0,
+      tracking: 0,
+      stream: 0,
+      metadata: 0,
+    };
+    console.log(`${LOG_PREFIX} logs e contadores limpos`);
     return window.__ytAdDetector;
+  }
+
+  function getBlockedCount() {
+    return { ...state.blockedCount };
   }
 
   function isRunning() {
@@ -744,11 +795,13 @@
     stop,
     getLogs,
     clearLogs,
+    getBlockedCount,
     isRunning,
     enableBlocking,
     disableBlocking,
     isBlocking,
     logs: state.logs,
+    blockedCount: state.blockedCount,
   };
 
   start();

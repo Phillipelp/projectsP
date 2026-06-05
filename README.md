@@ -45,7 +45,19 @@ __ytAdDetector.enableBlocking()    // liga bloqueio completo
 __ytAdDetector.disableBlocking()   // desliga
 __ytAdDetector.isBlocking()
 __ytAdDetector.getLogs().filter(l => l.blocked)
+__ytAdDetector.getBlockedCount()   // { total, ads, tracking, stream, metadata }
+__ytAdDetector.blockedCount        // mesmo objeto ao vivo
 ```
+
+| Campo | Significado |
+|-------|-------------|
+| `ads` | Anúncios em vídeo pulados (1 por exibição de anúncio) |
+| `tracking` | Requisições de tracking bloqueadas |
+| `stream` | Streams de anúncio bloqueados + ações de skip |
+| `metadata` | Respostas do player sem metadados de anúncio |
+| `total` | Soma de todos os bloqueios registrados |
+
+Ao pular um anúncio em vídeo, o console exibe: `[YT-AdDetector] anúncio bloqueado (#1) — total: 5`
 
 Com `enableBlocking()` ativo, o snippet:
 
