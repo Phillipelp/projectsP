@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Ad URL Detector",
+  "version": "1.0.0",
+  "description": "Detecta e registra URLs de anúncio do YouTube no console do DevTools.",
+  "permissions": ["webRequest"],
+  "host_permissions": [
+    "*://*.youtube.com/*",
+    "*://*.googlevideo.com/*",
+    "*://*.doubleclick.net/*",
+    "*://*.googlesyndication.com/*",
+    "*://*.googleadservices.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://www.youtube.com/*"],
+      "js": ["patterns.js", "content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
