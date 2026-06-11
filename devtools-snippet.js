@@ -1,4 +1,4 @@
-​(() => {
+(() => {
     const LOG_PREFIX = "[YT-AdDetector]";
     const PANEL_ID = "yt-ad-detector-panel";
     const TOAST_ID = "yt-ad-detector-toast";
